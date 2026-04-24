@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "polymarket-literal-arb"
+version = "0.1.0"
+description = "Literal-graph arbitrage and robust-EV scanner for Polymarket markets."
+requires-python = ">=3.9"
+dependencies = [
+  "numpy>=1.24",
+  "scipy>=1.10",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=7",
+]
+
+[project.scripts]
+poly-arb = "poly_arbitrage.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
