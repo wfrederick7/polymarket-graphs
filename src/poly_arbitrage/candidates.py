@@ -13,7 +13,7 @@ def build_candidate_pairs(
     markets: list[Market],
     embeddings: dict[str, list[float]],
     top_k: int = 8,
-    min_similarity: float = 0.18,
+    min_similarity: float = 0.5,
 ) -> list[CandidatePair]:
     pairs: dict[tuple[str, str], CandidatePair] = {}
     _add_embedding_pairs(pairs, markets, embeddings, top_k, min_similarity)

@@ -31,7 +31,7 @@ class Config:
             cohere_model=os.getenv("COHERE_EMBED_MODEL", "embed-v4.0"),
             cohere_base_url=os.getenv("COHERE_BASE_URL", "https://api.cohere.com").rstrip("/"),
             openrouter_api_key=os.getenv("OPENROUTER_API_KEY") or None,
-            openrouter_model=os.getenv("OPENROUTER_MODEL", "google/gemini-3-flash-preview"),
+            openrouter_model=os.getenv("OPENROUTER_MODEL", "anthropic/claude-sonnet-4.6"),
             openrouter_base_url=os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1").rstrip("/"),
             openrouter_site_url=os.getenv("OPENROUTER_SITE_URL") or None,
             openrouter_app_name=os.getenv("OPENROUTER_APP_NAME") or "Polymarket Literal Arb",

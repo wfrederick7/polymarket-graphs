@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import sys
 
 from .config import Config
@@ -52,7 +53,7 @@ def _main(argv: list[str] | None = None) -> None:
     candidates = subparsers.add_parser("build-candidates", help="Build Cohere and structural candidate pairs.")
     candidates.add_argument("--market-limit", type=int)
     candidates.add_argument("--top-k", type=int, default=8)
-    candidates.add_argument("--min-similarity", type=float, default=0.18)
+    candidates.add_argument("--min-similarity", type=float, default=0.5)
 
     classify = subparsers.add_parser("classify-hard-relations", help="Create hard literal implication edges.")
     classify.add_argument("--pair-limit", type=int)
@@ -74,7 +75,7 @@ def _main(argv: list[str] | None = None) -> None:
     run.add_argument("--limit", type=int, default=500)
     run.add_argument("--offset", type=int, default=0)
     run.add_argument("--top-k", type=int, default=8)
-    run.add_argument("--min-similarity", type=float, default=0.18)
+    run.add_argument("--min-similarity", type=float, default=0.5)
     run.add_argument("--pair-limit", type=int)
     run.add_argument("--soft-input")
     run.add_argument("--max-markets-per-component", type=int, default=12)
@@ -85,6 +86,7 @@ def _main(argv: list[str] | None = None) -> None:
     serve_parser.add_argument("--port", type=int, default=8765)
 
     args = parser.parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     config = Config.from_env()
     if args.db:
         config = Config(

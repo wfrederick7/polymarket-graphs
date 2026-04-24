@@ -22,6 +22,13 @@ def init_store(config: Config) -> Store:
     return store
 
 
+def reset_database(config: Config) -> None:
+    for suffix in ["", "-wal", "-shm"]:
+        path = Path(f"{config.db_path}{suffix}")
+        if path.exists():
+            path.unlink()
+
+
 def ingest_markets(config: Config, limit: int, offset: int = 0) -> int:
     store = init_store(config)
     try:
@@ -48,7 +55,7 @@ def run_all(
     limit: int = 500,
     offset: int = 0,
     top_k: int = 8,
-    min_similarity: float = 0.18,
+    min_similarity: float = 0.5,
     pair_limit: int | None = None,
     soft_input: str | None = None,
     max_markets_per_component: int = 12,
@@ -183,7 +190,10 @@ def classify_hard_relations(
                 if not completed:
                     continue
                 for future in completed:
-                    edges.extend(future.result())
+                    try:
+                        edges.extend(future.result())
+                    except Exception:
+                        pass
                     done += 1
                     if progress_callback:
                         progress_callback(done, total)

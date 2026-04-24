@@ -3,6 +3,7 @@ from __future__ import annotations
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import logging
 from math import ceil
 from threading import Lock, Thread
 from time import time
@@ -18,6 +19,7 @@ from .pipeline import (
     fetch_orderbooks,
     ingest_markets,
     load_demo,
+    reset_database,
     scan_opportunities,
 )
 from .storage import Store
@@ -28,6 +30,7 @@ JOBS_LOCK = Lock()
 
 
 def serve(config: Config, host: str = "127.0.0.1", port: int = 8765) -> None:
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     handler = _make_handler(config)
     server = ThreadingHTTPServer((host, port), handler)
     print(f"Polymarket Literal Arb UI listening on http://{host}:{port}")
@@ -77,7 +80,7 @@ def _make_handler(base_config: Config) -> type[BaseHTTPRequestHandler]:
                         config,
                         limit=int(payload.get("limit") or 500),
                         top_k=int(payload.get("top_k") or 8),
-                        min_similarity=float(payload.get("min_similarity") or 0.18),
+                        min_similarity=float(payload.get("min_similarity") or 0.5),
                         pair_limit=_optional_int(payload.get("pair_limit")),
                         max_markets_per_component=int(payload.get("max_markets_per_component") or 12),
                         openrouter_workers=int(payload.get("openrouter_workers") or 8),
@@ -93,7 +96,7 @@ def _make_handler(base_config: Config) -> type[BaseHTTPRequestHandler]:
                         config,
                         limit=int(payload.get("limit") or 500),
                         top_k=int(payload.get("top_k") or 8),
-                        min_similarity=float(payload.get("min_similarity") or 0.18),
+                        min_similarity=float(payload.get("min_similarity") or 0.5),
                         pair_limit=_optional_int(payload.get("pair_limit")),
                         openrouter_workers=int(payload.get("openrouter_workers") or 8),
                     )
@@ -453,6 +456,9 @@ def _run_graph_job(
         if not config.openrouter_api_key:
             raise RuntimeError("OPENROUTER_API_KEY is required before building graph.")
 
+        _job_status(job_id, "running", "Resetting database for a fresh graph build.")
+        reset_database(config)
+
         _raise_if_cancelled(job_id)
         _job_status(job_id, "running", "Fetching Polymarket markets for graph.")
         _step_update(job_id, "gamma", "running", 5)
@@ -528,6 +534,9 @@ def _run_live_job(
             raise RuntimeError("COHERE_API_KEY is required before running live.")
         if not config.openrouter_api_key:
             raise RuntimeError("OPENROUTER_API_KEY is required before running live.")
+
+        _job_status(job_id, "running", "Resetting database for a fresh run.")
+        reset_database(config)
 
         _raise_if_cancelled(job_id)
         _job_status(job_id, "running", "Fetching Polymarket markets.")
@@ -824,7 +833,7 @@ INDEX_HTML = r"""<!doctype html>
         <label for="openrouterKey">OpenRouter API Key</label>
         <input id="openrouterKey" type="password" autocomplete="off" placeholder="Uses .env if empty">
         <label for="openrouterModel">OpenRouter Model</label>
-        <input id="openrouterModel" type="text" value="google/gemini-3-flash-preview">
+        <input id="openrouterModel" type="text" value="anthropic/claude-sonnet-4.6">
         <div class="grid2">
           <div>
             <label for="limit">Markets</label>
@@ -838,7 +847,7 @@ INDEX_HTML = r"""<!doctype html>
         <div class="grid2">
           <div>
             <label for="minSim">Min Similarity</label>
-            <input id="minSim" type="number" min="-1" max="1" step="0.01" value="0.18">
+            <input id="minSim" type="number" min="-1" max="1" step="0.01" value="0.5">
           </div>
           <div>
             <label for="pairLimit">Pair Limit</label>
@@ -892,7 +901,7 @@ INDEX_HTML = r"""<!doctype html>
               </div>
               <div>
                 <label for="graphSearch">Search</label>
-                <input id="graphSearch" type="text" placeholder="market, outcome, evidence">
+                <input id="graphSearch" type="text" placeholder="market, outcome, explanation">
               </div>
               <label class="check"><input id="showCandidates" type="checkbox"> Candidates</label>
               <label class="check"><input id="showHard" type="checkbox" checked> Hard</label>
@@ -1280,7 +1289,7 @@ INDEX_HTML = r"""<!doctype html>
           <div class="strong">${esc(shortNode(edge.source))}</div>
           <div>implies</div>
           <div class="strong">${esc(shortNode(edge.target))}</div>
-          ${evidence ? `<div style="margin-top:10px;"><span class="strong">Evidence:</span> ${esc(evidence)}</div>` : ""}
+          ${evidence ? `<div style="margin-top:10px;"><span class="strong">Explanation:</span> ${esc(evidence)}</div>` : ""}
           ${risks ? `<div style="margin-top:8px;"><span class="strong">Risks:</span> ${esc(risks)}</div>` : ""}
         `;
       }
@@ -1469,7 +1478,7 @@ INDEX_HTML = r"""<!doctype html>
         openrouter_model: els.openrouterModel.value.trim(),
         limit: Number(els.limit.value || 100),
         top_k: Number(els.topK.value || 8),
-        min_similarity: Number(els.minSim.value || 0.18),
+        min_similarity: Number(els.minSim.value || 0.5),
         pair_limit: els.pairLimit.value ? Number(els.pairLimit.value) : null,
         max_markets_per_component: Number(els.maxMarkets.value || 12),
         openrouter_workers: Number(els.openrouterWorkers.value || 8)
